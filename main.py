@@ -1,42 +1,30 @@
 #!/usr/bin/env python3
-"""Friday Deploy, Database Names - one line on deploying on a Friday.
-
-Writes a single funny line (1-140 characters) to /output/entry.txt.
-Every check passed; production still greeted customers by database ID.
-"""
-
+# Friday deploy, database names: checks green, customers renamed.
 import os
 from pathlib import Path
 
-ENTRY = (
-    "Friday's deploy passed every check, then production "
-    "introduced customers by their database IDs."
-)
-
-MAX_CHARS = 140
+LINE = "Friday's deploy passed every check, then production introduced customers by their database IDs."
+LIMIT = 140
 
 
-def validate(entry: str) -> None:
-    if not 1 <= len(entry) <= MAX_CHARS:
-        raise ValueError(f"Character count must be between 1 and {MAX_CHARS}.")
-    if "\n" in entry:
-        raise ValueError("Entry must be a single line.")
-    for beat in ("Friday's deploy", "passed every check", "database IDs"):
-        if beat not in entry:
-            raise ValueError(f"Entry lost a required beat: {beat}")
+def guard(text):
+    if not 1 <= len(text) <= LIMIT:
+        raise ValueError("line length out of range")
+    if "\n" in text:
+        raise ValueError("line must stay on one line")
+    if "database IDs" not in text:
+        raise ValueError("punchline missing")
+    return text
 
 
-def main() -> None:
-    validate(ENTRY)
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    output_path = output_dir / "entry.txt"
-    output_path.write_text(ENTRY, encoding="utf-8", newline="")
-    written = output_path.read_text(encoding="utf-8")
-    if written != ENTRY:
-        raise RuntimeError("Read-back verification failed.")
-    print(f"{output_path} ({len(written)} characters)")
+def emit(text):
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "entry.txt"
+    target.write_text(text, encoding="utf-8", newline="")
+    assert target.read_text(encoding="utf-8") == text
+    print(len(text), "characters ->", target)
 
 
 if __name__ == "__main__":
-    main()
+    emit(guard(LINE))
